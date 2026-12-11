@@ -1,0 +1,27 @@
+name: pages-diagnose
+on:
+  push:
+    paths: ['.github/workflows/pages-diagnose.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pages-Status lesen und Build anstoßen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          mkdir -p diag
+          gh api repos/$R/pages > diag/pages.json 2>&1 || true
+          gh api -X POST repos/$R/pages/builds > diag/build.json 2>&1 || true
+          sleep 75
+          gh api repos/$R/pages/builds/latest > diag/latest.json 2>&1 || true
+          gh api repos/$R/pages > diag/pages-after.json 2>&1 || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add diag && git commit -m "Pages-Diagnose [skip ci]" && git push || true
